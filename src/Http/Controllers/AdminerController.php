@@ -24,12 +24,16 @@ class AdminerController extends Controller
     {
         // Autologin
         $db_connection = config('database.default');
-        if (!isset($_GET['db']) && config('adminer.autologin')) {
-            $_POST['auth']['driver'] = $this->getDatabaseDriver(config("database.connections.{$db_connection}.driver"));
-            $_POST['auth']['server'] = config("database.connections.{$db_connection}.host") . ':' . config("database.connections.{$db_connection}.port");
-            $_POST['auth']['db'] = config("database.connections.{$db_connection}.database");
-            $_POST['auth']['username'] = config("database.connections.{$db_connection}.username");
-            $_POST['auth']['password'] = config("database.connections.{$db_connection}.password");
+        if (config('adminer.autologin') && empty($_POST['auth']) && empty($_POST['logout']) && empty($_COOKIE['adminer_sid'])) {
+            $driver = config("database.connections.{$db_connection}.driver");
+            $host = config("database.connections.{$db_connection}.host");
+            $port = config("database.connections.{$db_connection}.port");
+
+            $_POST['auth']['driver'] = $this->getDatabaseDriver($driver);
+            $_POST['auth']['server'] = $host ? ($port ? $host . ':' . $port : $host) : '';
+            $_POST['auth']['db'] = (string) config("database.connections.{$db_connection}.database");
+            $_POST['auth']['username'] = (string) config("database.connections.{$db_connection}.username");
+            $_POST['auth']['password'] = (string) config("database.connections.{$db_connection}.password");
         }
 
         $locale = strtolower(app()->getLocale());
@@ -43,6 +47,15 @@ class AdminerController extends Controller
 
                 break;
         }
+
+        // Ensure Adminer sees the full request URI (including subfolder prefix)
+        // so its session/cookie path matches the actual route.
+        $uri = request()->getRequestUri();
+        $base = rtrim((string) parse_url((string) config('app.url'), PHP_URL_PATH), '/');
+        if ($base !== '' && $base !== '/' && !str_starts_with($uri, $base . '/') && $uri !== $base) {
+            $uri = $base . $uri;
+        }
+        $_SERVER['REQUEST_URI'] = $uri;
 
         include_once __DIR__ . '/../../../resources/plugin-loader.php';
         include_once __DIR__ . '/../../../resources/' . $this->adminer;
