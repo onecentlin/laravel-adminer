@@ -24,7 +24,7 @@ class AdminerController extends Controller
     {
         // Autologin
         $db_connection = config('database.default');
-        if (!isset($_GET['db']) && config('adminer.autologin')) {
+        if (config('adminer.autologin') && empty($_POST['auth']) && empty($_POST['logout']) && empty($_COOKIE['adminer_sid'])) {
             $driver = config("database.connections.{$db_connection}.driver");
             $host = config("database.connections.{$db_connection}.host");
             $port = config("database.connections.{$db_connection}.port");
